@@ -1,0 +1,114 @@
+// Akıllı Slot ve Kapı Tahsis Yönetim Sistemi - ER diyagramı
+// dbdiagram.io sitesinde "Go to app" > sol panele yapıştırın.
+
+Project akilli_slot_kapi {
+  database_type: 'PostgreSQL'
+}
+
+Table havalimani {
+  havalimani_id serial [pk]
+  icao_kodu varchar(4) [not null, unique, note: 'örn. LTAU']
+  iata_kodu varchar(3) [unique, note: 'örn. ASR']
+  ad varchar(150) [not null]
+  sehir varchar(100)
+  ulke varchar(100) [not null]
+  enlem numeric(9,6)
+  boylam numeric(9,6)
+}
+
+Table terminal {
+  terminal_id serial [pk]
+  havalimani_id int [not null, ref: > havalimani.havalimani_id]
+  ad varchar(100) [not null]
+  hat_turu varchar(10) [not null, note: 'ic / dis / karma']
+}
+
+Table kapi {
+  kapi_id serial [pk]
+  terminal_id int [not null, ref: > terminal.terminal_id]
+  kapi_kodu varchar(10) [not null]
+  kapi_tipi varchar(20) [not null, note: 'kapi / uzak_park']
+  en_buyuk_govde_sinifi smallint [not null, note: '1 = dar gövde, 2 = geniş gövde']
+
+  indexes {
+    (terminal_id, kapi_kodu) [unique]
+  }
+}
+
+Table havayolu {
+  havayolu_id serial [pk]
+  icao_kodu varchar(3) [unique]
+  iata_kodu varchar(2)
+  ad varchar(150) [not null]
+  ulke varchar(100)
+}
+
+Table ucak_tipi {
+  ucak_tipi_id serial [pk]
+  icao_tipi varchar(4) [not null, unique, note: 'örn. B738']
+  model varchar(100) [not null]
+  govde_sinifi smallint [not null, note: '1 = dar gövde, 2 = geniş gövde']
+  kapasite int
+  min_yerde_kalis_dk int [not null, note: 'kapıda en az kalış süresi (dakika)']
+}
+
+Table ucak {
+  ucak_id serial [pk]
+  kuyruk_no varchar(10) [not null, unique]
+  ucak_tipi_id int [not null, ref: > ucak_tipi.ucak_tipi_id]
+  havayolu_id int [not null, ref: > havayolu.havayolu_id]
+}
+
+Table rota {
+  rota_id serial [pk]
+  havayolu_id int [not null, ref: > havayolu.havayolu_id]
+  kalkis_havalimani_id int [not null, ref: > havalimani.havalimani_id]
+  varis_havalimani_id int [not null, ref: > havalimani.havalimani_id]
+}
+
+Table ucus {
+  ucus_id serial [pk]
+  ucus_no varchar(10) [not null]
+  rota_id int [not null, ref: > rota.rota_id]
+  ucak_id int [ref: > ucak.ucak_id]
+  planlanan_kalkis timestamptz [not null]
+  planlanan_varis timestamptz [not null]
+  durum varchar(15) [not null, note: 'planli / gecikmeli / iptal / tamamlandi']
+
+  indexes {
+    planlanan_kalkis
+  }
+}
+
+Table slot {
+  slot_id serial [pk]
+  ucus_id int [not null, ref: > ucus.ucus_id]
+  havalimani_id int [not null, ref: > havalimani.havalimani_id]
+  baslangic timestamptz [not null]
+  bitis timestamptz [not null]
+  durum varchar(15) [not null, note: 'talep / onayli / iptal']
+}
+
+Table kullanici {
+  kullanici_id serial [pk]
+  ad varchar(100) [not null]
+  eposta varchar(150) [not null, unique]
+  sifre_ozeti varchar(255) [not null]
+  rol varchar(20) [not null, note: 'yonetici / operator / izleyici']
+}
+
+Table kapi_tahsisi {
+  tahsis_id serial [pk]
+  ucus_id int [not null, ref: > ucus.ucus_id]
+  kapi_id int [not null, ref: > kapi.kapi_id]
+  baslangic timestamptz [not null]
+  bitis timestamptz [not null]
+  tahsis_turu varchar(10) [not null, note: 'otomatik / manuel']
+  olusturan_id int [ref: > kullanici.kullanici_id]
+
+  indexes {
+    (kapi_id, baslangic)
+  }
+
+  Note: 'Aynı kapıda zaman aralıkları örtüşemez: CREATE TABLE adımında EXCLUDE kısıtı ile eklenecek.'
+}
