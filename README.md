@@ -41,6 +41,7 @@ Kayıtlı veri olmayan, projede belirlenen değerler şunlardır:
 5. OpenSky uçuşlarını indir (OpenSky API kimlik bilgisi gerekir, depoya eklenmez): `python opensky_cek.py --kimlik-dosyasi <dosya>`
 6. Ham veriyi CSV'ye çevir: `python opensky_yukle.py`, sonra veritabanına yükle: `\i opensky_yukle.sql`
 7. Kapı tahsis algoritmasını çalıştır: `\i tahsis_algoritmasi.sql`
+8. Temel sorgular: `\i sorgular.sql`
 
 ## Tablolar (11)
 
@@ -75,7 +76,12 @@ ER diyagramının kaynağı: [er_diyagrami.dbml](er_diyagrami.dbml) (dbdiagram.i
 - Kapı tahsis algoritması yazıldı (`tahsis_algoritmasi.sql`): 125 uçuşun tamamı çakışmasız tahsis edildi (0 tahsis edilemeyen); her tahsis için slot kaydı oluşturuldu (125 slot).
 - Betikler tekrar çalıştırılabilir: yeni günler indirildikçe aynı komutlarla eklenir, var olan uçuşlar ikinci kez yüklenmez.
 
+### 6. Hafta
+- 3 temel sorgu yazıldı ve gerçek veri üzerinde çalıştırıldı (`sorgular.sql`):
+  1. **Erkilet uçuş tablosu:** 8 tabloyu birleştiren JOIN; uçuşun iniş/kalkış yönü, karşı havalimanı, Türkiye saati, uçak ve atanan kapı.
+  2. **Kapı kullanım raporu:** GROUP BY ile kapı başına tahsis sayısı ve toplam dolu süre; hiç kullanılmayan kapılar LEFT JOIN ile 0 olarak listelenir.
+  3. **Boş kapı arama:** NOT EXISTS ve zaman aralığı çakışma operatörü (`&&`) ile belirli bir saat aralığında boş kapılar. Örnek: 20.12.2026 08:30-09:30 arasında 16 kapıdan 14'ü boş (kapı 1 ve 4 dolu).
+
 ### Sıradaki
-- 3 temel sorgu
 - Web arayüzü
 - Sık sorgular için indeks tasarımı ve EXPLAIN ANALYZE ölçümleri
