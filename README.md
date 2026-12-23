@@ -13,7 +13,7 @@ Aynı kapıya aynı anda iki uçak atanmasını veritabanı seviyesinde engeller
 - Ana havalimanı: Kayseri Erkilet (ICAO: LTAU, IATA: ASR)
 - Şema tek havalimanına bağlı değildir; `havalimani` tablosu birden çok satır tutabilir.
 - Veritabanı: PostgreSQL
-- Web arayüzü
+- Web arayüzü (Python Flask)
 
 ## Veri kaynakları
 
@@ -42,6 +42,8 @@ Kayıtlı veri olmayan, projede belirlenen değerler şunlardır:
 6. Ham veriyi CSV'ye çevir: `python opensky_yukle.py`, sonra veritabanına yükle: `\i opensky_yukle.sql`
 7. Kapı tahsis algoritmasını çalıştır: `\i tahsis_algoritmasi.sql`
 8. Temel sorgular: `\i sorgular.sql`
+9. İndeks ölçümleri: `\i indeks_demo.sql`
+10. Web arayüzü: `pip install flask pg8000`, ardından `web` klasöründe `python app.py`; tarayıcıda http://127.0.0.1:5000
 
 ## Tablolar (11)
 
@@ -82,6 +84,27 @@ ER diyagramının kaynağı: [er_diyagrami.dbml](er_diyagrami.dbml) (dbdiagram.i
   2. **Kapı kullanım raporu:** GROUP BY ile kapı başına tahsis sayısı ve toplam dolu süre; hiç kullanılmayan kapılar LEFT JOIN ile 0 olarak listelenir.
   3. **Boş kapı arama:** NOT EXISTS ve zaman aralığı çakışma operatörü (`&&`) ile belirli bir saat aralığında boş kapılar. Örnek: 20.12.2026 08:30-09:30 arasında 16 kapıdan 14'ü boş (kapı 1 ve 4 dolu).
 
+### 7. Hafta
+- İndeks tasarımı ve EXPLAIN ANALYZE ölçümleri (`indeks_demo.sql`). Ölçümler 66.323 satırlık `rota` tablosunda yapıldı; `ucus` tablosu (125 satır) indeks etkisini göstermek için çok küçük olduğundan PostgreSQL orada zaten tüm tabloyu okur.
+
+| Deney | Sorgu | İndeks yokken | İndeks varken |
+|---|---|---|---|
+| 1 | İstanbul (LTBA) → Erkilet rotası | Seq Scan, 66.322 satır elendi, 2,428 ms | `idx_rota_kalkis_varis` ile Index Scan, 0,024 ms |
+| 2 | Erkilet'e gelen tüm rotalar (13 satır) | Bileşik indeksin tamamı tarandı, 0,933 ms (tahmini maliyet 1.158) | `idx_rota_varis` ile Bitmap Index Scan, 0,396 ms (tahmini maliyet 55) |
+
+- Deney 2 en soldaki sütun kuralını gösterir: `(kalkis, varis)` bileşik indeksi yalnızca `varis` ile yapılan aramada verimli kullanılamaz. Bu nedenle `varis_havalimani_id` için ayrı indeks şemaya eklendi (`idx_rota_varis`).
+- Süreler tek ölçümdür ve önbellek durumuna göre değişebilir; tahmini maliyet (cost) farkı planlayıcının indeksi neden seçtiğini daha kararlı gösterir.
+
+### 8. Hafta
+- Web arayüzü yazıldı (`web/`, Python Flask + PostgreSQL). Beş sayfa:
+  - **Panel:** özet göstergeler (uçuş, iniş/kalkış, havayolu, kapı atanma oranı), günlük uçuş sayısı grafiği, havayolu dağılımı, en çok bağlantı kurulan havalimanları, kapı doluluğu ve son hareketler.
+  - **Kapı çizelgesi:** seçilen gün için her kapının bir satır, her tahsisin havayolu renginde bir çubuk olduğu zaman çizelgesi; çubuğun üzerine gelince uçuş ayrıntısı, tıklayınca kapı değiştirme açılır.
+  - **Uçuşlar:** Erkilet'in tüm uçuşları; saat, havayolu, iniş/kalkış, karşı havalimanı, uçak ve atanan kapı. Gün ve yöne göre filtrelenir.
+  - **Kapılar:** Seçilen saat aralığı ve gövde sınıfı için boş kapı arama; kapı kullanım raporu.
+  - **Tahsis:** Otomatik tahsis düğmesi (`otomatik_tahsis()` fonksiyonunu çağırır), manuel kapı değiştirme ve son tahsisler.
+- Akıllı kurallar arayüzde görünür: dolu bir kapıya atama yapılmak istendiğinde veritabanı kaydı reddeder (`kapi_cakisma_yok` kısıtı) ve arayüz çakışan uçuşu gösterir. Örnek: PGT1941 uçuşunu 20.12.2026 08:30-09:15 arasında kapı 1'e almak, aynı kapıdaki SXS7CB nedeniyle reddedildi. Gövde sınıfı uyumsuzluğunda tetikleyicinin mesajı gösterilir.
+- Veritabanı bağlantısı için `pg8000` kullanıldı. Tamamen Python ile yazılmış olduğu için Windows Akıllı Uygulama Denetimi tarafından engellenmez (`psycopg2` bu nedenle çalışmamıştı).
+- Veritabanı şifresi dosyada tutulmaz; uygulama başlarken sorulur.
+
 ### Sıradaki
-- Web arayüzü
-- Sık sorgular için indeks tasarımı ve EXPLAIN ANALYZE ölçümleri
+- Demo hazırlığı (5 dakika: panel, kapı çizelgesi, çakışma uyarısı, boş kapı arama)
