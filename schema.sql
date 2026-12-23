@@ -145,3 +145,5 @@ CREATE INDEX idx_ucus_rota          ON ucus (rota_id);
 CREATE INDEX idx_tahsis_kapi_zaman  ON kapi_tahsisi (kapi_id, baslangic);
 CREATE INDEX idx_slot_havalimani    ON slot (havalimani_id, baslangic);
 CREATE INDEX idx_rota_kalkis_varis  ON rota (kalkis_havalimani_id, varis_havalimani_id);
+-- Bir havalimanina GELEN rotalar icin (bilesik indeksin ikinci sutunu tek basina verimli kullanilamaz; bkz. indeks_demo.sql)
+CREATE INDEX idx_rota_varis         ON rota (varis_havalimani_id);
