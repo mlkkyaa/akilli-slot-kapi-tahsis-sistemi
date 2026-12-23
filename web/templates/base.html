@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block baslik %}{% endblock %} · Akıllı Slot ve Kapı Tahsis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23257de0' d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --lacivert:#0f2b46; --lacivert2:#16406a; --vurgu:#257de0;
+    --yuzey:#ffffff; --zemin:#f2f5f9; --kenar:#dfe5ec; --cizgi:#eef1f5;
+    --metin:#191919; --metin2:#5d6b7a; --metin3:#8a96a3;
+    --iyi:#1a7f37; --iyi-zemin:#e6f4ea; --kritik:#b42318; --kritik-zemin:#fde8e7;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; color:var(--metin); background:var(--zemin); font-size:14px; }
+  a { color:var(--vurgu); }
+  header { background:linear-gradient(100deg, var(--lacivert), var(--lacivert2)); color:#fff; }
+  .ust { max-width:1280px; margin:0 auto; padding:0 24px; display:flex; align-items:center; gap:32px; height:64px; }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:600; font-size:17px; white-space:nowrap; }
+  .logo .rozet { width:34px; height:34px; border-radius:9px; background:rgba(255,255,255,.12); display:grid; place-items:center; }
+  .logo small { display:block; font-weight:400; font-size:12px; opacity:.75; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  nav a { color:rgba(255,255,255,.8); text-decoration:none; padding:8px 12px; border-radius:8px; display:flex; align-items:center; gap:7px; }
+  nav a:hover { background:rgba(255,255,255,.08); color:#fff; }
+  nav a.aktif { background:rgba(255,255,255,.15); color:#fff; }
+  nav svg { width:16px; height:16px; }
+  main { max-width:1280px; margin:0 auto; padding:24px 24px 56px; }
+  .sayfa-bas { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  h2 { font-size:22px; margin:0; }
+  .alt { color:var(--metin2); margin-top:4px; }
+  h3 { font-size:15px; margin:0 0 12px; }
+  .kart { background:var(--yuzey); border:1px solid var(--kenar); border-radius:12px; padding:16px 18px; }
+  .izgara { display:grid; gap:16px; }
+  .k2 { grid-template-columns: 2fr 1fr; } .k3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 900px) { .k2, .k3 { grid-template-columns: 1fr; } }
+  .kpiler { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:14px; margin-bottom:16px; }
+  .kpi { background:var(--yuzey); border:1px solid var(--kenar); border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:center; }
+  .kpi .ikon { width:40px; height:40px; border-radius:10px; display:grid; place-items:center; background:#eaf2fc; color:var(--vurgu); flex:none; }
+  .kpi .ikon svg { width:20px; height:20px; }
+  .kpi .deger { font-size:24px; font-weight:650; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .kpi .ad { color:var(--metin2); font-size:13px; }
+  table { border-collapse:separate; border-spacing:0; width:100%; background:var(--yuzey); border:1px solid var(--kenar); border-radius:12px; overflow:hidden; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--cizgi); text-align:left; vertical-align:middle; }
+  th { background:#f7f9fc; font-weight:600; font-size:12.5px; color:var(--metin2); text-transform:uppercase; letter-spacing:.03em; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover td { background:#f8fbff; }
+  .sayi { text-align:right; font-variant-numeric:tabular-nums; }
+  .cip { display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .cip svg { width:12px; height:12px; }
+  .inis { background:#e7f0fb; color:#1c5fae; } .kalkis { background:#fdeee4; color:#9a4512; }
+  .otomatik { background:#eef1f5; color:var(--metin2); } .manuel { background:#efeafd; color:#4b33b5; }
+  .kapi-rozet { display:inline-grid; place-items:center; min-width:34px; height:26px; padding:0 6px; border-radius:6px; background:var(--lacivert); color:#fff; font-weight:600; font-size:13px; }
+  .kapi-rozet.yok { background:#eef1f5; color:var(--metin3); font-weight:400; }
+  .hy { display:inline-flex; align-items:center; gap:8px; }
+  .nokta { width:10px; height:10px; border-radius:3px; flex:none; }
+  .bos { color:var(--metin3); }
+  .not { font-size:12.5px; color:var(--metin2); }
+  form.filtre { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
+  label { display:flex; flex-direction:column; font-size:12.5px; color:var(--metin2); gap:5px; }
+  input, select, button { font:inherit; padding:8px 10px; border:1px solid var(--kenar); border-radius:8px; background:#fff; color:var(--metin); }
+  input:focus, select:focus { outline:2px solid #b9d5f5; border-color:var(--vurgu); }
+  button, .dugme { background:var(--vurgu); color:#fff; border-color:var(--vurgu); cursor:pointer; font-weight:500; text-decoration:none; display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:8px; border:1px solid var(--vurgu); }
+  button:hover, .dugme:hover { filter:brightness(1.07); }
+  .dugme.ikincil { background:#fff; color:var(--vurgu); }
+  .dugme.pasif { opacity:.4; pointer-events:none; }
+  button svg, .dugme svg { width:16px; height:16px; }
+  .mesaj { padding:12px 16px; border-radius:10px; margin-bottom:16px; display:flex; gap:10px; align-items:flex-start; }
+  .mesaj svg { width:18px; height:18px; flex:none; margin-top:1px; }
+  .mesaj.hata { background:var(--kritik-zemin); color:var(--kritik); border:1px solid #f4c7c3; }
+  .mesaj.tamam { background:var(--iyi-zemin); color:var(--iyi); border:1px solid #bfe3c9; }
+  #ipucu { position:fixed; pointer-events:none; background:#191919; color:#fff; padding:7px 10px; border-radius:7px; font-size:12.5px; line-height:1.45; max-width:280px; z-index:50; display:none; box-shadow:0 4px 14px rgba(0,0,0,.18); white-space:pre-line; }
+</style>
+{% block stil %}{% endblock %}
+</head>
+<body>
+<header>
+  <div class="ust">
+    <div class="logo">
+      <span class="rozet"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>
+      <span>Akıllı Slot ve Kapı Tahsis<small>Kayseri Erkilet Havalimanı · LTAU / ASR</small></span>
+    </div>
+    <nav>
+      {% set menu = [
+        ('panel', 'Panel', '<path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/>'),
+        ('ucuslar', 'Uçuşlar', '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>'),
+        ('cizelge', 'Kapı çizelgesi', '<path d="M3 5h10v3H3zm4 5.5h12v3H7zM5 16h9v3H5z"/>'),
+        ('kapilar', 'Kapılar', '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17h2v2H3v-2zm10-9a1 1 0 1 0 2 0 1 1 0 0 0-2 0z"/>'),
+        ('tahsis', 'Tahsis', '<path d="M19 3h-4.2A3 3 0 0 0 12 1a3 3 0 0 0-2.8 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m-9 14-4-4 1.4-1.4L10 14.2l6.6-6.6L18 9z"/>'),
+      ] %}
+      {% for ep, ad, yol in menu %}
+        <a href="{{ url_for(ep) }}" class="{{ 'aktif' if request.endpoint == ep }}"><svg viewBox="0 0 24 24" fill="currentColor">{{ yol|safe }}</svg>{{ ad }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</header>
+<main>
+  {% for tur, mesaj in get_flashed_messages(with_categories=true) %}
+    <div class="mesaj {{ tur }}">
+      {% if tur == 'hata' %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>
+      {% else %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/></svg>{% endif %}
+      <div>{{ mesaj }}</div>
+    </div>
+  {% endfor %}
+  {% block icerik %}{% endblock %}
+</main>
+<div id="ipucu"></div>
+<script>
+  // data-ipucu ozniteligi olan her ogeye fareyle gelince bilgi kutusu
+  const ip = document.getElementById('ipucu');
+  document.addEventListener('mousemove', e => {
+    const h = e.target.closest('[data-ipucu]');
+    if (!h) { ip.style.display = 'none'; return; }
+    ip.textContent = h.dataset.ipucu; ip.style.display = 'block';
+    const x = Math.min(e.clientX + 14, innerWidth - ip.offsetWidth - 8);
+    const y = e.clientY + 16 + ip.offsetHeight > innerHeight ? e.clientY - ip.offsetHeight - 10 : e.clientY + 16;
+    ip.style.left = x + 'px'; ip.style.top = y + 'px';
+  });
+</script>
+</body>
+</html>

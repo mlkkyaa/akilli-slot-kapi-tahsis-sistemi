@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block baslik %}Kapı çizelgesi{% endblock %}
+{% block stil %}
+<style>
+  .gantt { background:var(--yuzey); border:1px solid var(--kenar); border-radius:12px; overflow-x:auto; }
+  .g-ic { min-width:980px; }
+  .g-satir { display:grid; grid-template-columns: 190px 1fr; border-bottom:1px solid var(--cizgi); }
+  .g-satir:last-child { border-bottom:none; }
+  .g-etiket { padding:0 12px; display:flex; align-items:center; gap:9px; height:46px; border-right:1px solid var(--kenar); background:#fbfcfe; }
+  .g-etiket .tur { color:var(--metin3); font-size:12px; }
+  .g-iz { position:relative; height:46px; }
+  .g-grup .g-etiket, .g-grup .g-iz { height:30px; background:#f4f7fb; }
+  .g-grup .g-etiket { font-size:12px; font-weight:600; color:var(--metin2); text-transform:uppercase; letter-spacing:.04em; }
+  .g-ust .g-etiket, .g-ust .g-iz { height:34px; background:#f7f9fc; }
+  .saat-cizgi { position:absolute; top:0; bottom:0; border-left:1px solid var(--cizgi); }
+  .saat-yazi { position:absolute; top:9px; transform:translateX(-50%); font-size:11.5px; color:var(--metin2); font-variant-numeric:tabular-nums; }
+  .cubuk { position:absolute; top:8px; height:30px; border-radius:5px; padding:0 5px; display:flex; align-items:center;
+           font-size:11.5px; font-weight:600; overflow:hidden; white-space:nowrap; text-decoration:none;
+           box-shadow:0 0 0 2px var(--yuzey); transition:transform .1s; }
+  .cubuk:hover { transform:translateY(-1px); box-shadow:0 0 0 2px var(--yuzey), 0 3px 10px rgba(0,0,0,.18); z-index:2; }
+  .cubuk.manuel { background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 4px, transparent 4px 9px); }
+  .cubuk .ok { opacity:.8; margin-right:4px; }
+  .gezinti { display:flex; gap:8px; align-items:end; flex-wrap:wrap; }
+  .lejant { display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:14px 0; color:var(--metin2); font-size:13px; }
+  .lejant .orn { width:26px; height:12px; border-radius:3px; display:inline-block; vertical-align:-2px; margin-right:6px; }
+</style>
+{% endblock %}
+{% block icerik %}
+<div class="sayfa-bas">
+  <div>
+    <h2>Kapı zaman çizelgesi</h2>
+    <div class="alt">{% if gun %}{{ gun[8:10] }}.{{ gun[5:7] }}.{{ gun[:4] }} · {{ adet }} tahsis · her satır bir kapı, her çubuk kapıyı dolduran bir uçuş{% endif %}</div>
+  </div>
+  <form class="gezinti" method="get">
+    <a class="dugme ikincil {{ 'pasif' if not onceki }}" href="{{ url_for('cizelge', gun=onceki) if onceki else '#' }}" title="Önceki gün">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4-4.6-4.6z"/></svg></a>
+    <label>Gün
+      <select name="gun" onchange="this.form.submit()">
+        {% for g in gunler|reverse %}
+        <option value="{{ g.gun.isoformat() }}" {{ 'selected' if g.gun.isoformat() == gun }}>{{ g.gun.strftime('%d.%m.%Y') }} · {{ g.n }} tahsis</option>
+        {% endfor %}
+      </select>
+    </label>
+    <a class="dugme ikincil {{ 'pasif' if not sonraki }}" href="{{ url_for('cizelge', gun=sonraki) if sonraki else '#' }}" title="Sonraki gün">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></a>
+  </form>
+</div>
+
+<div class="lejant">
+  {% for h in gorunen %}<span><span class="orn" style="background:{{ renk[h][0] }}"></span>{{ h }}</span>{% endfor %}
+  <span><span class="orn" style="background:#8a96a3;background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.4) 0 4px, transparent 4px 9px)"></span>Manuel tahsis</span>
+  <span class="not">Çubuğun üzerine gelince ayrıntı, tıklayınca kapı değiştirme açılır.</span>
+</div>
+
+{% set aralik = bit_saat - bas_saat %}
+<div class="gantt"><div class="g-ic" style="min-width:{{ [980, aralik * 90 + 190]|max }}px">
+  <div class="g-satir g-ust">
+    <div class="g-etiket" style="font-size:12px;color:var(--metin2)">Kapı</div>
+    <div class="g-iz">
+      {% for s in saatler %}
+        {% set x = (s - bas_saat) / aralik * 100 %}
+        {% if not loop.first and not loop.last %}<span class="saat-yazi" style="left:{{ x }}%">{{ '%02d'|format(s) }}:00</span>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% set ns = namespace(terminal=None) %}
+  {% for k in kapilar %}
+    {% if k.terminal != ns.terminal %}
+      {% set ns.terminal = k.terminal %}
+      <div class="g-satir g-grup"><div class="g-etiket">{{ k.terminal }}</div>
+        <div class="g-iz">{% for s in saatler %}<span class="saat-cizgi" style="left:{{ (s - bas_saat) / aralik * 100 }}%"></span>{% endfor %}</div></div>
+    {% endif %}
+    <div class="g-satir">
+      <div class="g-etiket">
+        <span class="kapi-rozet" style="{{ '' if k.kapi_tipi == 'kapi' else 'background:#e3e9f0;color:var(--metin)' }}">{{ k.kapi_kodu }}</span>
+        <span class="tur">{{ 'Köprü' if k.kapi_tipi == 'kapi' else 'Uzak park' }}{{ ' · geniş' if k.sinif == 2 }}</span>
+      </div>
+      <div class="g-iz">
+        {% for s in saatler %}<span class="saat-cizgi" style="left:{{ (s - bas_saat) / aralik * 100 }}%"></span>{% endfor %}
+        {% for c in satirlar.get(k.kapi_id, []) %}
+          {% set r = renk.get(c.havayolu, ('#8a96a3', '#fff')) %}
+          <a class="cubuk {{ c.tahsis_turu }}" href="{{ url_for('tahsis', ucus_id=c.ucus_id) }}"
+             style="left:{{ c.sol }}%;width:{{ c.gen }}%;background-color:{{ r[0] }};color:{{ r[1] }}"
+             data-ipucu="{{ c.ucus_no }} · {{ c.havayolu }}&#10;{{ 'İniş: ' if c.inis else 'Kalkış: ' }}{{ c.karsi_sehir or c.karsi_icao }} ({{ c.karsi_icao }})&#10;Uçak: {{ c.kuyruk_no or '?' }} {{ c.icao_tipi or '' }}&#10;Kapı {{ k.kapi_kodu }}: {{ c.baslangic.strftime('%H:%M') }}–{{ c.bitis.strftime('%H:%M') }} ({{ c.tahsis_turu }})&#10;Tıkla: kapıyı değiştir">
+            {{ c.ucus_no }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+</div></div>
+<p class="not">Çubuklar kapının dolu olduğu süreyi gösterir: inişte gözlenen varıştan itibaren, kalkışta kalkıştan önce, uçak tipinin en az yerde kalış süresi kadar (dar gövde 45 dk). Aynı satırda iki çubuk asla üst üste binmez; bunu veritabanındaki <code>kapi_cakisma_yok</code> kısıtı garanti eder.</p>
+{% endblock %}

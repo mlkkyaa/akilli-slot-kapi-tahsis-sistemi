@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block baslik %}Panel{% endblock %}
+{% block stil %}
+<style>
+  .sutunlar { display:flex; align-items:flex-end; gap:2px; height:170px; border-bottom:1px solid var(--kenar); position:relative; }
+  .sutun { flex:1; height:100%; display:flex; align-items:flex-end; cursor:pointer; }
+  .sutun span { display:block; width:100%; background:var(--vurgu); border-radius:4px 4px 0 0; min-height:0; }
+  .sutun:hover span { background:#1c64b8; }
+  .sutun.sifir span { height:2px !important; background:var(--kenar); border-radius:0; }
+  .ekseny { position:absolute; left:0; right:0; border-top:1px dashed var(--cizgi); font-size:11px; color:var(--metin3); }
+  .ekseny b { position:absolute; right:100%; margin-right:6px; top:-8px; font-weight:400; }
+  .grafik { padding-left:22px; }
+  .eksenx { display:flex; gap:2px; font-size:11px; color:var(--metin3); margin-top:5px; }
+  .eksenx span { flex:1; white-space:nowrap; overflow:visible; }
+  .yatay { display:flex; flex-direction:column; gap:9px; }
+  .yatay .s { display:grid; grid-template-columns: 150px 1fr 56px; align-items:center; gap:10px; }
+  .yatay .s.dar { grid-template-columns: 44px 1fr 140px; }
+  .yatay .ad { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .yatay .iz { background:#f1f4f8; border-radius:4px; height:12px; }
+  .yatay .cb { height:12px; border-radius:4px; min-width:2px; }
+  .yatay .d { text-align:right; font-variant-numeric:tabular-nums; color:var(--metin2); font-size:13px; }
+  .liste { list-style:none; margin:0; padding:0; }
+  .liste li { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--cizgi); }
+  .liste li:last-child { border-bottom:none; }
+  .liste .zaman { width:86px; color:var(--metin2); font-variant-numeric:tabular-nums; font-size:13px; }
+  .liste .no { font-weight:600; width:78px; }
+  .liste .yer { flex:1; color:var(--metin2); }
+  .basliksatir { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+  .basliksatir h3 { margin:0; }
+</style>
+{% endblock %}
+{% block icerik %}
+<div class="sayfa-bas">
+  <div>
+    <h2>Operasyon paneli</h2>
+    <div class="alt">{{ ozet.ilk.strftime('%d.%m.%Y') if ozet.ilk }} – {{ ozet.son.strftime('%d.%m.%Y') if ozet.son }} arasında OpenSky'da gözlenen gerçek Erkilet uçuşları</div>
+  </div>
+  <a class="dugme" href="{{ url_for('cizelge') }}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h10v3H3zm4 5.5h12v3H7zM5 16h9v3H5z"/></svg>Kapı çizelgesini aç</a>
+</div>
+
+<div class="kpiler">
+  <div class="kpi"><div class="ikon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+    <div><div class="deger">{{ ozet.ucus }}</div><div class="ad">Uçuş</div></div></div>
+  <div class="kpi"><div class="ikon" style="background:#e7f0fb;color:#1c5fae"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 19h19v2h-19zm7.18-5.73 4.35 1.16 5.31 1.42c.8.21 1.62-.26 1.84-1.06.21-.8-.26-1.62-1.06-1.84l-5.31-1.42-2.76-9.02L10.12 2v8.28L5.15 8.95l-.93-2.32-1.45-.39v5.17l1.6.43z"/></svg></div>
+    <div><div class="deger">{{ ozet.inis }}</div><div class="ad">İniş</div></div></div>
+  <div class="kpi"><div class="ikon" style="background:#fdeee4;color:#9a4512"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 19h19v2h-19zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49L21 11.49c.81-.23 1.28-1.05 1.07-1.85"/></svg></div>
+    <div><div class="deger">{{ ozet.kalkis }}</div><div class="ad">Kalkış</div></div></div>
+  <div class="kpi"><div class="ikon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 7V3H2v18h20V7zM6 19H4v-2h2zm0-4H4v-2h2zm0-4H4V9h2zm0-4H4V5h2zm4 12H8v-2h2zm0-4H8v-2h2zm0-4H8V9h2zm0-4H8V5h2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8zm-2-8h-2v2h2zm0 4h-2v2h2z"/></svg></div>
+    <div><div class="deger">{{ ozet.havayolu }}</div><div class="ad">Havayolu · {{ ozet.ucak }} uçak</div></div></div>
+  <div class="kpi"><div class="ikon" style="background:var(--iyi-zemin);color:var(--iyi)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/></svg></div>
+    <div><div class="deger">{{ ((ozet.tahsisli / ozet.ucus * 100) if ozet.ucus else 0)|round|int }}%</div><div class="ad">Kapı atanmış ({{ ozet.tahsisli }}/{{ ozet.ucus }})</div></div></div>
+</div>
+
+<div class="izgara k2" style="margin-bottom:16px">
+  <div class="kart">
+    <div class="basliksatir"><h3>Günlük uçuş sayısı</h3>
+      {% if yogun_gun %}<span class="not">En yoğun gün: <b>{{ yogun_gun.gun.strftime('%d.%m') }}</b> ({{ yogun_gun.n }} uçuş)</span>{% endif %}</div>
+    {% set enfazla = (gunluk|map(attribute='n')|max) if gunluk else 1 %}
+    <div class="grafik">
+      <div class="sutunlar">
+        <div class="ekseny" style="top:0"><b>{{ enfazla }}</b></div>
+        <div class="ekseny" style="top:50%"><b>{{ (enfazla/2)|round(1) }}</b></div>
+        {% for g in gunluk %}
+          <a class="sutun {{ 'sifir' if g.n == 0 }}" href="{{ url_for('ucuslar', gun=g.gun.isoformat()) }}"
+             data-ipucu="{{ g.gun.strftime('%d.%m.%Y') }}: {{ g.n }} uçuş{{ '' if g.n == 0 else '\nTıkla: o günün uçuşları' }}">
+            <span style="height:{{ (g.n / enfazla * 100) if enfazla else 0 }}%"></span></a>
+        {% endfor %}
+      </div>
+      <div class="eksenx">
+        {% for g in gunluk %}<span>{{ g.gun.strftime('%d.%m') if loop.index0 % 7 == 0 else '' }}</span>{% endfor %}
+      </div>
+    </div>
+    <p class="not" style="margin:10px 0 0">OpenSky alıcı kapsamı sınırlı olduğundan sayılar tam tarife değil, gözlenen örneklemdir.</p>
+  </div>
+
+  <div class="kart">
+    <h3>Havayolu dağılımı</h3>
+    {% set hmax = (havayollari|map(attribute='n')|max) if havayollari else 1 %}
+    <div class="yatay">
+      {% for h in havayollari %}
+      <div class="s" data-ipucu="{{ h.havayolu }}: {{ h.n }} uçuş (%{{ (h.n / ozet.ucus * 100)|round(1) }})">
+        <span class="ad hy"><span class="nokta" style="background:{{ renk[h.havayolu][0] }}"></span>{{ h.havayolu }}</span>
+        <span class="iz"><span class="cb" style="display:block;width:{{ h.n / hmax * 100 }}%;background:{{ renk[h.havayolu][0] }}"></span></span>
+        <span class="d">{{ h.n }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <h3 style="margin-top:22px">En çok bağlantı</h3>
+    {% set rmax = (rotalar|map(attribute='n')|max) if rotalar else 1 %}
+    <div class="yatay">
+      {% for r in rotalar %}
+      <div class="s" data-ipucu="{{ r.karsi_icao }} {{ r.karsi_sehir or '' }}: {{ r.n }} uçuş">
+        <span class="ad">{{ r.karsi_sehir or r.karsi_icao }} <span class="bos">{{ r.karsi_icao }}</span></span>
+        <span class="iz"><span class="cb" style="display:block;width:{{ r.n / rmax * 100 }}%;background:var(--lacivert2)"></span></span>
+        <span class="d">{{ r.n }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="izgara k2">
+  <div class="kart">
+    <div class="basliksatir"><h3>Kapı doluluğu</h3><a class="not" href="{{ url_for('kapilar') }}">Ayrıntılı rapor →</a></div>
+    {% set kmax = (kapilar|map(attribute='dk')|max) if kapilar else 1 %}
+    <div class="yatay">
+      {% for k in kapilar %}
+      <div class="s dar" data-ipucu="Kapı {{ k.kapi_kodu }} ({{ 'yolcu köprüsü' if k.kapi_tipi == 'kapi' else 'uzak park' }})&#10;{{ k.n }} tahsis, {{ k.dk|int }} dakika dolu">
+        <span class="kapi-rozet {{ 'yok' if k.kapi_tipi != 'kapi' }}" style="{{ '' if k.kapi_tipi == 'kapi' else 'background:#e3e9f0;color:var(--metin)' }}">{{ k.kapi_kodu }}</span>
+        <span class="iz"><span class="cb" style="display:block;width:{{ (k.dk / kmax * 100) if kmax else 0 }}%;background:var(--vurgu)"></span></span>
+        <span class="d">{{ k.n }} tahsis · {{ k.dk|int }} dk</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="not" style="margin:12px 0 0">Koyu rozet: yolcu köprülü kapı · açık rozet: uzak park standı. Algoritma önce köprülü kapıları doldurur; uzak park yalnızca köprüler doluyken kullanılır.</p>
+  </div>
+  <div class="kart">
+    <div class="basliksatir"><h3>Son hareketler</h3><a class="not" href="{{ url_for('ucuslar') }}">Tümü →</a></div>
+    <ul class="liste">
+      {% for s in son %}
+      <li>
+        <span class="zaman">{{ s.saat.strftime('%d.%m %H:%M') }}</span>
+        <span class="nokta" style="background:{{ renk[s.havayolu][0] }}" data-ipucu="{{ s.havayolu }}"></span>
+        <span class="no">{{ s.ucus_no }}</span>
+        <span class="yer">{{ '←' if s.inis else '→' }} {{ s.karsi_sehir or s.karsi_icao }}</span>
+        <span class="kapi-rozet {{ 'yok' if not s.kapi_kodu }}">{{ s.kapi_kodu or '–' }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

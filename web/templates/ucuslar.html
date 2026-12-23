@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block baslik %}Uçuşlar{% endblock %}
+{% block icerik %}
+<div class="sayfa-bas">
+  <div>
+    <h2>Uçuşlar</h2>
+    <div class="alt">{{ satirlar|length }} uçuş listeleniyor · toplam {{ ozet.ucus }} uçuşun {{ ozet.tahsisli }}'ine kapı atanmış</div>
+  </div>
+  <form class="filtre" method="get">
+    <label>Gün <input type="date" name="gun" value="{{ gun }}"></label>
+    <label>Yön
+      <select name="yon">
+        <option value="">Tümü</option>
+        <option value="inis" {{ 'selected' if yon == 'inis' }}>İniş</option>
+        <option value="kalkis" {{ 'selected' if yon == 'kalkis' }}>Kalkış</option>
+      </select>
+    </label>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z"/></svg>Filtrele</button>
+    {% if gun or yon %}<a class="dugme ikincil" href="{{ url_for('ucuslar') }}">Temizle</a>{% endif %}
+    {% if gun %}<a class="dugme ikincil" href="{{ url_for('cizelge', gun=gun) }}">Bu günün çizelgesi</a>{% endif %}
+  </form>
+</div>
+<table>
+  <thead><tr><th>Saat</th><th>Uçuş</th><th>Havayolu</th><th>Yön</th><th>Karşı havalimanı</th>
+      <th>Uçak</th><th>Kapı</th><th>Kapı süresi</th><th></th></tr></thead>
+  <tbody>
+  {% for s in satirlar %}
+  <tr>
+    <td style="font-variant-numeric:tabular-nums">{{ s.saat|saat }}</td>
+    <td><b>{{ s.ucus_no }}</b></td>
+    <td><span class="hy"><span class="nokta" style="background:{{ renk.get(s.havayolu, ('#8a96a3',))[0] }}"></span>{{ s.havayolu }}</span></td>
+    <td>{% if s.inis %}<span class="cip inis">← İniş</span>{% else %}<span class="cip kalkis">→ Kalkış</span>{% endif %}</td>
+    <td>{{ s.karsi_sehir or '' }} <span class="bos">{{ s.karsi_icao }}</span></td>
+    <td>{{ s.kuyruk_no or '' }} <span class="bos">{{ s.icao_tipi or '' }}</span></td>
+    <td><span class="kapi-rozet {{ 'yok' if not s.kapi_kodu }}">{{ s.kapi_kodu or '–' }}</span></td>
+    <td>{% if s.baslangic %}<span style="font-variant-numeric:tabular-nums">{{ s.baslangic.strftime('%H:%M') }}–{{ s.bitis.strftime('%H:%M') }}</span> <span class="cip {{ s.tahsis_turu }}">{{ s.tahsis_turu }}</span>{% endif %}</td>
+    <td><a href="{{ url_for('tahsis', ucus_id=s.ucus_id) }}">Kapıyı değiştir</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="bos">Bu filtreye uyan uçuş yok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="not">Kaynak: OpenSky Network. Saatler, OpenSky'ın uçağı gözlediği zamanlardır (Türkiye saati); tarife saati değildir.</p>
+{% endblock %}

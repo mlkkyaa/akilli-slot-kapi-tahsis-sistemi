@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block baslik %}Kapılar{% endblock %}
+{% block icerik %}
+<div class="sayfa-bas"><div><h2>Kapılar</h2><div class="alt">Boş kapı arama ve kapı kullanım raporu</div></div></div>
+
+<div class="kart" style="margin-bottom:16px">
+  <h3>Boş kapı arama</h3>
+  <form class="filtre" method="get">
+    <label>Başlangıç <input type="datetime-local" name="bas" value="{{ bas }}" required></label>
+    <label>Bitiş <input type="datetime-local" name="bit" value="{{ bit }}" required></label>
+    <label>Uçak gövdesi
+      <select name="sinif">
+        <option value="1" {{ 'selected' if sinif == '1' }}>Dar gövde (1)</option>
+        <option value="2" {{ 'selected' if sinif == '2' }}>Geniş gövde (2)</option>
+      </select>
+    </label>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9"/></svg>Boş kapıları bul</button>
+  </form>
+  {% if bos is not none %}
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0 12px">
+      <div class="kpi" style="flex:1;min-width:200px"><div class="ikon" style="background:var(--iyi-zemin);color:var(--iyi)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/></svg></div>
+        <div><div class="deger">{{ bos|length }}</div><div class="ad">kapı boş</div></div></div>
+      <div class="kpi" style="flex:3;min-width:280px"><div class="ikon" style="background:var(--kritik-zemin);color:var(--kritik)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m5 13.6L15.6 17 12 13.4 8.4 17 7 15.6l3.6-3.6L7 8.4 8.4 7l3.6 3.6L15.6 7 17 8.4 13.4 12z"/></svg></div>
+        <div><div class="ad">Bu aralıkta dolu</div>
+          {% for d in dolu %}<span style="display:inline-flex;align-items:center;gap:6px;margin:4px 12px 0 0"><span class="kapi-rozet">{{ d.kapi_kodu }}</span>{{ d.ucus_no }} <span class="bos">{{ d.baslangic.strftime('%H:%M') }}–{{ d.bitis.strftime('%H:%M') }}</span></span>{% else %}<span class="bos">Dolu kapı yok</span>{% endfor %}
+        </div></div>
+    </div>
+    <table>
+      <thead><tr><th>Kapı</th><th>Terminal</th><th>Tip</th><th>Gövde sınıfı</th></tr></thead>
+      <tbody>
+      {% for k in bos %}
+      <tr><td><span class="kapi-rozet" style="{{ '' if k.kapi_tipi == 'kapi' else 'background:#e3e9f0;color:var(--metin)' }}">{{ k.kapi_kodu }}</span></td><td>{{ k.terminal }}</td>
+          <td>{{ 'Yolcu köprüsü' if k.kapi_tipi == 'kapi' else 'Uzak park' }}</td><td>{{ 'Geniş gövde (2)' if k.sinif == 2 else 'Dar gövde (1)' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+
+<div class="kart">
+  <h3>Kapı kullanım raporu</h3>
+  {% set kmax = (kullanim|map(attribute='dolu_dk')|max) if kullanim else 1 %}
+  <table>
+    <thead><tr><th>Kapı</th><th>Terminal</th><th>Tip</th><th>Gövde</th><th class="sayi">Tahsis</th><th class="sayi">Dolu süre (dk)</th><th style="width:30%">Doluluk</th></tr></thead>
+    <tbody>
+    {% for k in kullanim %}
+    <tr><td><span class="kapi-rozet" style="{{ '' if k.kapi_tipi == 'kapi' else 'background:#e3e9f0;color:var(--metin)' }}">{{ k.kapi_kodu }}</span></td><td>{{ k.terminal }}</td>
+        <td>{{ 'Yolcu köprüsü' if k.kapi_tipi == 'kapi' else 'Uzak park' }}</td><td>{{ k.sinif }}</td>
+        <td class="sayi">{{ k.tahsis_sayisi }}</td><td class="sayi">{{ k.dolu_dk|int }}</td>
+        <td><div style="background:#f1f4f8;border-radius:4px;height:10px"><div style="height:10px;border-radius:4px;background:var(--vurgu);width:{{ (k.dolu_dk / kmax * 100) if kmax else 0 }}%"></div></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="not">Stand numaraları DHMİ AIP'den alınmıştır; köprü eşlemesi, terminal bölümü ve gövde sınıfı modelleme varsayımıdır.</p>
+</div>
+{% endblock %}

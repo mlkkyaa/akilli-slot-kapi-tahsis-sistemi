@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block baslik %}Tahsis{% endblock %}
+{% block icerik %}
+<div class="sayfa-bas"><div><h2>Kapı tahsisi</h2><div class="alt">Otomatik tahsis, manuel kapı değiştirme ve son kayıtlar</div></div></div>
+
+<div class="izgara k2" style="margin-bottom:16px">
+  <div class="kart">
+    <h3>Manuel tahsis / kapı değiştirme</h3>
+    <form method="post" action="{{ url_for('manuel') }}" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label style="grid-column:1/-1">Uçuş
+        <select name="ucus_id" required onchange="location='{{ url_for('tahsis') }}?ucus_id='+this.value">
+          <option value="">Seçin…</option>
+          {% for u in ucus_listesi %}
+          <option value="{{ u.ucus_id }}" {{ 'selected' if secili and secili.ucus_id == u.ucus_id }}>
+            {{ u.saat|saat }} · {{ u.ucus_no }} · {{ 'İniş' if u.inis else 'Kalkış' }} · kapı {{ u.kapi_kodu or 'yok' }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label style="grid-column:1/-1">Kapı
+        <select name="kapi_id" required>
+          {% for k in kapi_listesi %}
+          <option value="{{ k.kapi_id }}" {{ 'selected' if secili and secili.kapi_kodu == k.kapi_kodu }}>
+            {{ k.kapi_kodu }} · {{ k.terminal }} · {{ 'köprü' if k.kapi_tipi == 'kapi' else 'uzak park' }} · sınıf {{ k.sinif }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Başlangıç <input type="datetime-local" name="bas" value="{{ secili.baslangic|girdi if secili }}" required></label>
+      <label>Bitiş <input type="datetime-local" name="bit" value="{{ secili.bitis|girdi if secili }}" required></label>
+      <div style="grid-column:1/-1"><button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6m3-10H5V5h10z"/></svg>Kaydet</button></div>
+    </form>
+  </div>
+  <div class="izgara" style="align-content:start">
+    {% if secili %}
+    <div class="kart">
+      <h3>Seçili uçuş</h3>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <span class="kapi-rozet {{ 'yok' if not secili.kapi_kodu }}" style="height:40px;min-width:48px;font-size:18px">{{ secili.kapi_kodu or '–' }}</span>
+        <div><b style="font-size:16px">{{ secili.ucus_no }}</b> <span class="cip {{ 'inis' if secili.inis else 'kalkis' }}">{{ '← İniş' if secili.inis else '→ Kalkış' }}</span><br>
+          <span class="not">{{ secili.havayolu }} · {{ secili.kuyruk_no or '' }} {{ secili.icao_tipi or '' }}</span></div>
+      </div>
+      <div class="not">{{ secili.karsi_sehir or secili.karsi_icao }} ({{ secili.karsi_icao }}) · {{ secili.saat|saat }}{% if secili.baslangic %}<br>Kapı süresi: {{ secili.baslangic.strftime('%H:%M') }}–{{ secili.bitis.strftime('%H:%M') }} ({{ secili.tahsis_turu }}){% endif %}</div>
+    </div>
+    {% endif %}
+    <div class="kart">
+      <h3>Otomatik tahsis</h3>
+      <p class="not" style="margin:0 0 12px">Kapısı olmayan tüm uçuşlara kurallara uygun ilk boş kapıyı atar: iç/dış hat ayrımı, önce yolcu köprüsü, gövde sınıfı uyumu.</p>
+      <form method="post" action="{{ url_for('otomatik') }}"><button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>Otomatik tahsisi çalıştır</button></form>
+    </div>
+    <div class="kart not" style="background:#f7f9fc">Çakışma ve gövde kuralı <b>veritabanı</b> tarafından kontrol edilir; kurala aykırı kayıt kaydedilmez ve sebebi burada gösterilir.</div>
+  </div>
+</div>
+
+<div class="kart">
+  <h3>Son tahsisler</h3>
+  <table>
+    <thead><tr><th>#</th><th>Uçuş</th><th>Kapı</th><th>Başlangıç</th><th>Bitiş</th><th>Tür</th><th>Oluşturan</th></tr></thead>
+    <tbody>
+    {% for t in son %}
+    <tr><td class="bos">{{ t.tahsis_id }}</td><td><b>{{ t.ucus_no }}</b></td><td><span class="kapi-rozet">{{ t.kapi_kodu }}</span></td>
+        <td>{{ t.baslangic|saat }}</td><td>{{ t.bitis|saat }}</td><td><span class="cip {{ t.tahsis_turu }}">{{ t.tahsis_turu }}</span></td><td>{{ t.olusturan }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
